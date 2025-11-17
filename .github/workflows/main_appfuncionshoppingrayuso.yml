@@ -15,10 +15,10 @@ env:
 
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     permissions:
       contents: read #This is required for actions/checkout
-      
+
     steps:
       - name: 'Checkout GitHub Action'
         uses: actions/checkout@v4
@@ -29,7 +29,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
 
       - name: 'Resolve Project Dependencies Using Npm'
-        shell: pwsh
+        shell: bash
         run: |
           pushd './${{ env.AZURE_FUNCTIONAPP_PACKAGE_PATH }}'
           npm install
@@ -37,14 +37,17 @@ jobs:
           npm run test --if-present
           popd
 
+      - name: Zip artifact for deployment
+        run: zip release.zip ./* -r
+
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v4
         with:
           name: node-app
-          path: .
+          path: release.zip
 
   deploy:
-    runs-on: windows-latest
+    runs-on: ubuntu-latest
     needs: build
     permissions:
       id-token: write #This is required for requesting the JWT
@@ -55,13 +58,18 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: node-app
+
+      - name: Unzip artifact for deployment
+        run: |
+          unzip release.zip
+          rm release.zip
       
       - name: Login to Azure
         uses: azure/login@v2
         with:
-          client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_3F21C70312814F71AD921EB1BAD7AC25 }}
-          tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_475A258470B8479CBA955C033C9B8235 }}
-          subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_3B9803D7122241F1844CD01A0DDBDC81 }}
+          client-id: ${{ secrets.AZUREAPPSERVICE_CLIENTID_97884BA022C041689BABD9D9F875D65A }}
+          tenant-id: ${{ secrets.AZUREAPPSERVICE_TENANTID_FB140C03A1A243BFBB8D75F7CFD251A5 }}
+          subscription-id: ${{ secrets.AZUREAPPSERVICE_SUBSCRIPTIONID_ABA4B593D0E443139EA1BACD1C4C9ECE }}
 
       - name: 'Run Azure Functions Action'
         uses: Azure/functions-action@v1
